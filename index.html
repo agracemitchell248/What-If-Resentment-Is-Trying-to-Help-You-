@@ -483,6 +483,60 @@ input[type="range"]::-webkit-slider-thumb {
   background: oklch(62% 0.085 200);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
+.video-wrapper {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+.video-wrapper video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.video-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #fff;
+  text-align: center;
+  transition: opacity 0.2s ease;
+}
+.video-play-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.video-play-button {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.24);
+}
+.video-play-button svg {
+  width: 28px;
+  height: 28px;
+  fill: #111;
+}
+.video-hint {
+  font-size: 0.82rem;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
 
 /* ── Welcome hero ── */
 .hero-icon {
@@ -710,13 +764,18 @@ input[type="range"]::-webkit-slider-thumb {
         <p style="font-size:0.75rem; color:oklch(60% 0.02 220); margin:0;">— Aimee Mitchell, UnBroken</p>
       </div>
       <p style="flex-shrink:0;">Before we map it, take a moment to reset with this short video:</p>
-      <video 
-          controls 
-          width="100%" 
-          style="max-width:560px; border-radius:8px; display:block; margin:0 auto;">
+      <div class="video-wrapper">
+        <video id="resentment-video" controls playsinline webkit-playsinline preload="metadata">
           <source src="Resentment Is A Sign.mp4" type="video/mp4">
           Your browser does not support the video tag.
         </video>
+        <button class="video-play-overlay" id="video-overlay" type="button" aria-label="Play video">
+          <span class="video-play-button">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </span>
+          <span class="video-hint">Tap to play</span>
+        </button>
+      </div>
       <p style="flex-shrink:0;">Think about where resentment has shown up recently. Next: map two instances and find what boundary each points to.</p>
       <div class="surface-gentle" style="margin-top:auto;">🌿 You don't need to solve anything. Naming is the first step.</div>
     </div>
@@ -1053,6 +1112,26 @@ function resetMed() {
   document.getElementById('med-prog').style.width = '0%';
   document.getElementById('med-display').innerHTML = '<div class="med-phase">Ready to Begin</div>Press play. Find a comfortable position and let your eyes soften or close.';
 }
+
+function initVideoOverlay() {
+  const video = document.getElementById('resentment-video');
+  const overlay = document.getElementById('video-overlay');
+  if (!video || !overlay) return;
+  const hide = () => overlay.classList.add('hidden');
+  const show = () => overlay.classList.remove('hidden');
+
+  overlay.addEventListener('click', () => {
+    video.play().then(hide).catch(() => {});
+  });
+
+  video.addEventListener('play', hide);
+  video.addEventListener('pause', show);
+  video.addEventListener('ended', show);
+  video.addEventListener('seeking', show);
+  video.addEventListener('webkitbeginfullscreen', hide);
+}
+
+initVideoOverlay();
 
 function seekMed(e) {
   const a = document.getElementById('meditation-audio');
