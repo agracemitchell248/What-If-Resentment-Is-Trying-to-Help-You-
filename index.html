@@ -564,6 +564,17 @@ input[type="range"]::-webkit-slider-thumb {
   font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
   text-transform: uppercase; color: oklch(70% 0.02 220);
 }
+
+/* Kim Paull videos (Restore Your Well-Being) */
+.guide-video { position: relative; flex-shrink: 0; align-self: center; height: min(50vh, 470px); height: min(50dvh, 470px); aspect-ratio: 9 / 16; max-width: 100%; margin: 2px auto 4px; border-radius: 10px; overflow: hidden; background: #000; }
+.guide-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.guide-video .video-play-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(0,0,0,0.30); border: none; padding: 0; cursor: pointer; color: #fff; text-align: center; transition: opacity 0.2s ease; }
+.guide-video .video-play-overlay.hidden { opacity: 0; pointer-events: none; }
+.guide-video .video-play-button { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(0,0,0,0.24); }
+.guide-video .video-play-button svg { width: 22px; height: 22px; fill: #1C3242; }
+.guide-video .video-hint { font-size: 0.68rem; background: rgba(0,0,0,0.55); border-radius: 999px; padding: 4px 10px; }
+.step.guide-video-step { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.step.guide-video-step > * { flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -584,7 +595,7 @@ input[type="range"]::-webkit-slider-thumb {
   <div class="content">
 
     <!-- ── 1: Welcome ── -->
-    <div class="step active" id="step-1">
+    <div class="step active guide-video-step" id="step-1">
       <div style="text-align:center; flex-shrink:0;">
         <div class="hero-icon">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
@@ -594,6 +605,16 @@ input[type="range"]::-webkit-slider-thumb {
         </div>
         <h1>What If Resentment Is<br>Trying to Help You?</h1>
         <p style="font-size:0.8rem; color:oklch(52% 0.03 220); margin-top:4px;">The fact that you're here, still doing this work, says something important about you.</p>
+      </div>
+      <div class="guide-video" data-guide-video>
+        <video id="resentment-as-your-boundary-signal-video" controls playsinline webkit-playsinline preload="metadata" poster="assets/images/resentment-as-your-boundary-signal-poster.jpg">
+          <source src="assets/video/resentment-as-your-boundary-signal.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <button class="video-play-overlay" type="button" aria-label="Play video: Resentment As Your Boundary Signal, with Kim Paull">
+          <span class="video-play-button"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          <span class="video-hint">Tap to play &middot; 4 min</span>
+        </button>
       </div>
 
       <div class="surface surface-cool" style="flex-shrink:0;">
@@ -882,10 +903,20 @@ input[type="range"]::-webkit-slider-thumb {
     </div>
 
     <!-- ── 16: Experiment picker ── -->
-    <div class="step" id="step-16">
+    <div class="step guide-video-step" id="step-16">
       <span class="tag">Boundary Experiment</span>
       <h1>Your One Boundary Experiment</h1>
       <p style="flex-shrink:0;">One small, specific commitment outperforms sweeping resolutions every time. One thing for one week.</p>
+      <div class="guide-video" data-guide-video>
+        <video id="short-nos-are-more-powerful-video" controls playsinline webkit-playsinline preload="metadata" poster="assets/images/short-nos-are-more-powerful-poster.jpg">
+          <source src="assets/video/short-nos-are-more-powerful.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <button class="video-play-overlay" type="button" aria-label="Play video: Short No's Are More Powerful, with Kim Paull">
+          <span class="video-play-button"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          <span class="video-hint">Tap to play &middot; 4 min</span>
+        </button>
+      </div>
       <p style="font-size:0.82rem; font-weight:700; color:oklch(22% 0.04 220); flex-shrink:0; margin-bottom:2px;">Choose your focus area:</p>
       <div class="b-grid" data-req-group=".b-card.chosen">
         <div class="b-card" id="exp-time" onclick="pickExp('exp-time','Time')">
@@ -1000,7 +1031,38 @@ function stopResentmentVideo() {
   if (overlay) overlay.classList.remove('hidden');
 }
 
+// Kim Paull videos (Restore Your Well-Being): tap-to-play overlay, paused when the learner changes screen
+function stopGuideVideos() {
+  document.querySelectorAll('[data-guide-video] video').forEach(function (video) {
+    if (!video.paused) video.pause();
+  });
+}
+
+function initGuideVideos() {
+  document.querySelectorAll('[data-guide-video]').forEach(function (wrapper) {
+    const video = wrapper.querySelector('video');
+    const overlay = wrapper.querySelector('.video-play-overlay');
+    if (!video || !overlay) return;
+    const hide = () => overlay.classList.add('hidden');
+    const show = () => overlay.classList.remove('hidden');
+    overlay.addEventListener('click', () => { video.play().then(hide).catch(() => {}); });
+    video.addEventListener('play', hide);
+    video.addEventListener('pause', show);
+    video.addEventListener('ended', show);
+    video.addEventListener('seeking', show);
+    video.addEventListener('seeked', () => { if (!video.paused) hide(); });
+    video.addEventListener('webkitbeginfullscreen', hide);
+    video.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (video.paused || video.ended) { video.play().then(hide).catch(() => {}); } else { video.pause(); }
+    });
+  });
+}
+
+initGuideVideos();
+
 function goTo(n) {
+  stopGuideVideos();
   stopResentmentVideo();
   document.getElementById('step-' + cur).classList.remove('active');
   cur = n;
