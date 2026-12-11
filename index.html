@@ -1234,8 +1234,14 @@ function downloadPDF() {
   let y = 60;
   const chk = (n) => { if (y+n > doc.internal.pageSize.getHeight()-60) { doc.addPage(); y=60; } };
   const head = (t, sz=13) => { chk(sz+12); doc.setFont('helvetica','bold'); doc.setFontSize(sz); doc.setTextColor(32,52,69); doc.text(t,M,y); y+=sz+10; };
-  const body = (t) => { if (!t||!t.trim()) return; doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(60,60,60); const ls=doc.splitTextToSize(t,mW); chk(ls.length*14+8); doc.text(ls,M,y); y+=ls.length*14+8; };
-  const lbl  = (t) => { chk(16); doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(93,160,175); doc.text(t.toUpperCase(),M,y); y+=14; };
+  // The PDF's built-in font covers Western letters and punctuation (curly quotes,
+  // dashes) but not emoji, which would print as garbage: drop those.
+  const clean = s => (s || '').replace(/ /g, ' ')
+    .replace(/[^\n\x20-\x7E¡-ÿŒœŠšŸŽžƒˆ˜–—‘-‚“-„†-•…‰‹›€™]/g, '')
+    .replace(/ {2,}/g, ' ').replace(/ +\n/g, '\n').trim();
+  // line by line, so a long answer carries on to the next page
+  const body = (t) => { t = clean(t); if (!t) return; doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(60,60,60); doc.splitTextToSize(t,mW).forEach(l => { chk(14); doc.text(l,M,y); y+=14; }); y+=8; };
+  const lbl  = (t) => { chk(44); doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(93,160,175); doc.text(t.toUpperCase(),M,y); y+=14; };
   const div  = () => { chk(12); doc.setDrawColor(210,210,210); doc.line(M,y,W-M,y); y+=12; };
   doc.setFillColor(32,52,69); doc.rect(0,0,W,44,'F');
   doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(255,255,255);
@@ -1246,6 +1252,12 @@ function downloadPDF() {
   head('My Energy Assessment');
   [['Physical','phys'],['Emotional','emot'],['Mental','ment'],['Spiritual','spir']].forEach(([n,id]) => body(`${n}: ${document.getElementById(id+'-slider').value}/10`));
   div();
+  // The two choices: the "try this week" checklist and the boundary experiment card.
+  const tryThisWeek = ['sp1','sp2','sp3','sp4','sp5','sp6','sp7','sp8'].map(id => document.getElementById(id)).filter(cb => cb && cb.checked)
+    .map(cb => '-  ' + clean(document.querySelector('label[for="' + cb.id + '"]')?.textContent)).join('\n');
+  const expCard = document.querySelector('.b-card.chosen');
+  const expDesc = clean(expCard?.querySelector('p')?.textContent);
+  const expFocus = expCard ? clean(document.getElementById('sel-exp')?.value) + (expDesc ? ': ' + expDesc.charAt(0).toLowerCase() + expDesc.slice(1) : '') : '';
   [
     ['Physical Energy: Depletion & Restoration','reflect-phys'],
     ['Emotional Energy','reflect-emot'],
@@ -1257,12 +1269,14 @@ function downloadPDF() {
     ['Resentment #2: Where I feel it','resent-2a'],
     ['Resentment #2: Boundary signal','resent-2b'],
     ['Body intelligence: What I noticed','reflect-body'],
+    ['What feels possible to try this week',null,tryThisWeek],
     ['Sustainable search: My ideal week','reflect-sustainable'],
+    ['My boundary experiment: focus area',null,expFocus],
     ['My boundary experiment','reflect-experiment'],
     ['Final reflection','reflect-final'],
-  ].forEach(([l,id]) => {
-    const el=document.getElementById(id); const v=el?el.value:'';
-    if (v.trim()) { lbl(l); body(v); div(); }
+  ].forEach(([l,id,given]) => {
+    const el=id&&document.getElementById(id); const v=clean(id?(el?el.value:''):given);
+    if (v) { lbl(l); body(v); div(); }
   });
   const pg = doc.internal.getNumberOfPages();
   for (let i=1;i<=pg;i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(150,150,150); doc.text('Created with care by Places to Thrive, Inc. © 2025 | The UnBroken Project | unbrokenpathways.org',M,doc.internal.pageSize.getHeight()-20); }
